@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--red:#A62300;--cream:#FFF5E9;--ink:#4B160B;--muted:#805449}
+*{box-sizing:border-box}body{margin:0;background:var(--red);color:var(--cream);font:16px/1.45 Arial,system-ui,sans-serif;min-height:100vh;padding:24px max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
+main{max-width:620px;margin:auto;position:relative;overflow:hidden}.brand{font-size:12px;letter-spacing:.18em;font-weight:700;margin:18px 0 28px}.title{font:400 clamp(44px,12vw,78px)/.96 Georgia,serif;letter-spacing:-.05em;margin:0 0 14px;position:relative;z-index:1}.lead{max-width:350px;margin:0 0 30px;position:relative;z-index:1}.arch{position:absolute;top:25px;right:-115px;width:270px;height:350px;border:1px solid #F0B2A3;border-bottom:0;border-radius:150px 150px 0 0;opacity:.7;pointer-events:none}.arch:before,.arch:after{content:"";position:absolute;border:1px solid #F0B2A3;border-bottom:0;border-radius:150px 150px 0 0;left:25px;right:25px;top:30px;bottom:0}.arch:after{left:51px;right:51px;top:58px}
+.panel{background:var(--cream);color:var(--ink);border-radius:24px;padding:23px 19px 26px;position:relative;z-index:2;min-height:330px;box-shadow:0 16px 35px #3b0b0027}.step{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}.heading{font:400 30px/1.1 Georgia,serif;margin:7px 0 12px}.hint{font-size:14px;color:var(--muted);margin:0 0 20px}.search{width:100%;border:1px solid #BA887A;background:#fffefa;color:var(--ink);font:16px Arial,sans-serif;border-radius:12px;padding:15px;outline-color:var(--red)}.results{display:grid;gap:8px;margin-top:14px;max-height:310px;overflow-y:auto}.city,.nav,.slot,.day{font:inherit;cursor:pointer}.city{background:#fffefa;border:1px solid #E1C5BB;border-radius:12px;padding:13px 14px;text-align:left;color:var(--ink)}.city span{display:block;font-size:12px;color:var(--muted);margin-top:3px}.city:active,.nav:active,.slot:active{background:#f5d7cd}.navrow{display:flex;gap:9px;justify-content:space-between;align-items:center;margin:14px 0}.nav{background:transparent;border:1px solid #B78476;border-radius:10px;color:var(--ink);padding:9px 12px;font-size:14px;min-height:42px}.month{font-weight:700;font-size:16px;text-align:center}.week,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.week span{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}.day{aspect-ratio:1;min-width:0;border:0;border-radius:50%;background:transparent;color:#A38880}.day.available{background:#fffdfa;color:var(--red);border:1px solid #C79688;font-weight:700}.day.available:active{background:var(--red);color:#fff}.day:disabled{cursor:default}.day.today{outline:1px solid var(--red)}.times{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.slot{border:1px solid var(--red);background:transparent;color:var(--red);font-weight:700;font-size:18px;padding:16px;border-radius:60px 60px 10px 10px;min-height:58px}.empty{padding:16px;border-radius:12px;background:#F8E6DE;color:#713A2B;font-size:14px}.foot{font-size:12px;line-height:1.5;color:#F5C7BA;margin:18px 5px}button:focus-visible,input:focus-visible{outline:3px solid #519600;outline-offset:2px}
+</style></head><body><main><div class="arch" aria-hidden="true"></div><div class="brand">ПАВЕЛ · КОНСУЛЬТАЦИИ ОНЛАЙН</div><h1 class="title">Время<br>для разговора</h1><p class="lead">Выберите город, дату и удобный час. Встреча длится 55 минут и стоит 1 500 ₽.</p><section id="panel" class="panel" aria-live="polite"><div class="empty">Загружаем свободные часы…</div></section><p class="foot">Время задаёт Павел по Екатеринбургу. После выбора часа подтвердите запись в чате. Оплату переводом обсудите с Павлом лично. Не отправляйте сюда сведения о здоровье.</p></main>
+<script>
+// Replace this URL with your Apps Script /exec deployment URL before publishing.
+const SLOTS_API_URL='https://script.google.com/macros/s/AKfycbysepQZj4f61SvQzHyDntVyleg41umpYTgvF7K_4kr2cCBE1fIKGJAXMcvmCKHW95Xraw/exec';
+const app=window.Telegram&&Telegram.WebApp;if(app){app.ready();app.expand();app.setBackgroundColor('#A62300');app.setHeaderColor('#A62300')}
+const panel=document.getElementById('panel');let data={slots:[],zones:[]},tz='',city='',month='',day='';
+function el(tag,cls,txt){const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x}
+function key(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));return p.year+p.month+p.day}
+function time(ms){return new Intl.DateTimeFormat('ru-RU',{timeZone:tz,hour:'2-digit',minute:'2-digit'}).format(new Date(ms))}
+function formatDate(k){return k.slice(6,8)+'.'+k.slice(4,6)+'.'+k.slice(0,4)}
+function heading(n,title,hint){panel.textContent='';panel.append(el('div','step','ШАГ '+n+' ИЗ 3'),el('h2','heading',title),el('p','hint',hint))}
+function button(text,fn,cls){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
+function chooseCity(z){city=z.city;tz=z.tz;month=available()[0]?.day.slice(0,6)||key(Date.now()).slice(0,6);showCalendar()}
+function available(){return data.slots.filter(s=>Number(s.ms)>Date.now()+3600000).map(s=>({...s,day:key(s.ms)}))}
+function showCities(query=''){
+ heading(1,'Ваш город','Начните вводить название. Время встречи покажем по вашему часовому поясу.');
+ const input=el('input','search');input.placeholder='Например, Москва или Пермь';input.type='search';input.setAttribute('aria-label','Поиск города');input.value=query;
+ const results=el('div','results');panel.append(input,results);
+ function filter(){results.textContent='';const q=input.value.trim().toLocaleLowerCase('ru-RU').replace(/ё/g,'е');const matches=data.zones.filter(z=>z.city.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').includes(q)).slice(0,16);if(!matches.length){results.append(el('div','empty','Город не найден. Попробуйте город с таким же временем или напишите Павлу в боте.'));return}matches.forEach(z=>{const b=button(z.city,()=>chooseCity(z),'city');const sub=el('span','',new Intl.DateTimeFormat('ru-RU',{timeZone:z.tz,hour:'2-digit',minute:'2-digit'}).format(new Date())+' сейчас');b.append(sub);results.append(b)})}
+ input.oninput=filter;filter();input.focus();
+}
+function moveMonth(delta){const y=Number(month.slice(0,4)),m=Number(month.slice(4,6));const d=new Date(Date.UTC(y,m-1+delta,1));const yy=d.getUTCFullYear(),mm=d.getUTCMonth()+1;if(yy<2020||yy>2100)return;month=String(yy)+String(mm).padStart(2,'0');showCalendar()}
+function showCalendar(){
+ heading(2,'Выберите дату','Время для '+city+'. Доступные дни выделены.');
+ panel.append(button('Изменить город',()=>showCities(city),'nav'));
+ const nav=el('div','navrow'),caption=el('div','month',new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(4,6))-1,1))));
+ nav.append(button('Назад',()=>moveMonth(-1),'nav'),caption,button('Вперёд',()=>moveMonth(1),'nav'));panel.append(nav);
+ const week=el('div','week');['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(s=>week.append(el('span','',s)));panel.append(week);
+ const grid=el('div','grid'),y=Number(month.slice(0,4)),m=Number(month.slice(4,6)),first=new Date(Date.UTC(y,m-1,1)),count=new Date(Date.UTC(y,m,0)).getUTCDate(),offset=(first.getUTCDay()+6)%7;
+ for(let i=0;i<offset;i++)grid.append(el('span'));
+ const dates=new Set(available().map(s=>s.day));for(let d=1;d<=count;d++){const k=month+String(d).padStart(2,'0'),on=dates.has(k),b=button(String(d),()=>{day=k;showTimes()},'day'+(on?' available':'')+(k===key(Date.now())?' today':''));b.disabled=!on;b.setAttribute('aria-label',formatDate(k)+(on?' — есть свободное время':' — нет свободного времени'));grid.append(b)}panel.append(grid);
+ if(![...dates].some(k=>k.slice(0,6)===month)) panel.append(el('p','empty','В этом месяце свободных часов нет. Посмотрите следующий месяц.'));
+}
+function showTimes(){heading(3,'Выберите время',formatDate(day)+' · '+city+' · 55 минут');panel.append(button('Назад к календарю',showCalendar,'nav'));const list=available().filter(s=>s.day===day),times=el('div','times');if(!list.length){panel.append(el('div','empty','На эту дату свободных часов больше нет.'));return}list.forEach(s=>times.append(button(time(s.ms),()=>{if(!app||!app.sendData){alert('Откройте календарь кнопкой внутри Telegram.');return}app.sendData(JSON.stringify({action:'choose',slot:s.id,tz}))},'slot')));panel.append(times,el('p','hint','После выбора бот попросит подтвердить запись в чате.'))}
+function loaded(v){if(!v||!Array.isArray(v.slots)||!Array.isArray(v.zones))return failed();data=v;showCities()}
+function failed(){panel.textContent='';panel.append(el('div','empty','Не удалось загрузить календарь. Проверьте адрес Apps Script и откройте страницу снова.'))}
+if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(SLOTS_API_URL)) failed();else{
+ const callback='bookingSlots_'+Math.random().toString(36).slice(2,14),script=document.createElement('script');let timer=setTimeout(()=>{delete window[callback];script.remove();failed()},15000);
+ window[callback]=value=>{clearTimeout(timer);delete window[callback];script.remove();loaded(value)};
+ script.onerror=()=>{clearTimeout(timer);delete window[callback];script.remove();failed()};
+ script.src=SLOTS_API_URL+'?callback='+callback+'&v='+Date.now();document.head.append(script);
+}
+</script></body></html>
